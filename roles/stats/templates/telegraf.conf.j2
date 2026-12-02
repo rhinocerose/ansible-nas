@@ -183,7 +183,8 @@
 
   ## Container states to include and exclude. Globs accepted.
   ## When empty only containers in the "running" state will be captured.
-  # container_state_include = []
+  ## Ansible-NAS: also report stopped containers, so the ContainerExitedWithError alert can see them.
+  container_state_include = ["created", "restarting", "running", "paused", "exited", "dead"]
   # container_state_exclude = []
 
   ## Timeout for docker list, info, and stats commands

@@ -46,6 +46,14 @@ ansible_nas_preflight_secrets:
     secret_var: traefik_environment_variables
     key: CF_DNS_API_TOKEN
     placeholder: "abcdabcd123412341234"
+  - { enabled_var: netbird_enabled, secret_var: netbird_relay_auth_secret, placeholder: "66dc5d92476de120f7dbf13d37b6a7c5" }
+  - enabled_var: netbird_enabled
+    secret_var: netbird_datastore_encryption_key
+    placeholder: "LPtecJs3b+OSbwtelSbXmNRqraP2cbYYroNHtK6FH3Y="
+  - enabled_var: netbird_enabled
+    secret_var: netbird_session_cookie_encryption_key
+    placeholder: "dAZVqpbLbGJBleRE30R9qWgyxRmdO12g3qcKstyTHcE="
+  - { enabled_var: netbird_client_enabled, secret_var: netbird_client_setup_key, placeholder: "" }
   - enabled_var: virtual_desktop_enabled
     secret_var: virtual_desktop_users
     list_attr: password

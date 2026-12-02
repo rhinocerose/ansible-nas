@@ -1,0 +1,120 @@
+# Prometheus alert rules for Ansible-NAS. Managed by Ansible: edit roles/stats/templates/alerts.yml.j2.
+# Firing alerts are visible in Prometheus (/alerts) and the "Ansible-NAS Alerts" Grafana dashboard.
+{% set real_fs = 'fstype!~"tmpfs|devtmpfs|devfs|overlay|squashfs|proc|sysfs|cgroup2?|pstore|debugfs|tracefs|securityfs|bpf|autofs|mqueue|hugetlbfs|configfs|fusectl|binfmt_misc|nsfs|ramfs"' %}
+groups:
+  - name: ansible-nas-host
+    rules:
+      - alert: ScrapeTargetDown
+        expr: up == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{% raw %}Prometheus cannot scrape {{ $labels.job }} ({{ $labels.instance }}){% endraw %}"
+
+      - alert: FilesystemAlmostFull
+        expr: disk_used_percent{ {{ real_fs }} } > {{ stats_alert_filesystem_used_percent }}
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{% raw %}{{ $labels.path }} is {{ $value | printf \"%.0f\" }}% full{% endraw %}"
+
+      - alert: FilesystemFillingUp
+        expr: disk_used_percent{ {{ real_fs }} } > 50 and predict_linear(disk_free{ {{ real_fs }} }[6h], 7 * 86400) < 0
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "{% raw %}{{ $labels.path }} will be full within 7 days at the current rate{% endraw %}"
+
+      - alert: MemoryLow
+        expr: mem_available_percent < {{ stats_alert_memory_available_percent }}
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{% raw %}Only {{ $value | printf \"%.0f\" }}% of memory is available{% endraw %}"
+
+      - alert: SystemTemperatureHigh
+        expr: sensors_temp_input > {{ stats_alert_system_temperature_celsius }}
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{% raw %}{{ $labels.chip }} {{ $labels.feature }} is at {{ $value }}°C{% endraw %}"
+
+      - alert: ZfsPoolAlmostFull
+        expr: zfs_pool_capacity > 85
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{% raw %}ZFS pool {{ $labels.pool }} is {{ $value }}% full{% endraw %}"
+
+  - name: ansible-nas-disks
+    rules:
+      - alert: SmartCheckFailed
+        expr: smartprom_smart_passed == 0
+        labels:
+          severity: critical
+        annotations:
+          summary: "{% raw %}SMART self-assessment failed on {{ $labels.drive }}{% endraw %}"
+
+      - alert: DiskTemperatureHigh
+        expr: (smartprom_temperature_celsius or smartprom_airflow_temperature_cel) > {{ stats_alert_disk_temperature_celsius }}
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{% raw %}{{ $labels.drive }} is at {{ $value }}°C{% endraw %}"
+
+  - name: ansible-nas-containers
+    rules:
+      - alert: ContainerOomKilled
+        expr: docker_container_status_oomkilled == 1
+        labels:
+          severity: warning
+        annotations:
+          summary: "{% raw %}{{ $labels.container_name }} was killed for running out of memory{% endraw %}"
+
+      - alert: ContainerRestarting
+        expr: changes(docker_container_status_started_at[30m]) > 2
+        labels:
+          severity: warning
+        annotations:
+          summary: "{% raw %}{{ $labels.container_name }} restarted {{ $value }} times in 30 minutes{% endraw %}"
+
+      - alert: ContainerExitedWithError
+        expr: docker_container_status_exitcode{container_status="exited"} != 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{% raw %}{{ $labels.container_name }} stopped with exit code {{ $value }}{% endraw %}"
+
+  - name: ansible-nas-services
+    rules:
+      - alert: CertificateExpiring
+        expr: (traefik_tls_certs_not_after - time()) / 86400 < {{ stats_alert_certificate_days }}
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "{% raw %}Certificate for {{ $labels.cn }} expires in {{ $value | printf \"%.0f\" }} days{% endraw %}"
+
+      - alert: MediaAppDown
+        expr: '{__name__=~"(sonarr|radarr|lidarr|prowlarr)_system_status"} == 0'
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{% raw %}{{ $labels.app }} is not responding to its exporter{% endraw %}"
+
+      - alert: MediaAppHealthIssues
+        expr: '{__name__=~"(sonarr|radarr|lidarr|prowlarr)_system_health_issues"} > 0'
+        for: 30m
+        labels:
+          severity: info
+        annotations:
+          summary: "{% raw %}{{ $labels.app }} reports a health issue: {{ $labels.message }}{% endraw %}"

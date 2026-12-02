@@ -1,0 +1,27 @@
+---
+logging_stack_enabled: false
+
+# Container and system logs: Alloy collects them, Loki stores them, Grafana (stats role) shows them.
+# Enable stats too (stats_enabled: true) to get the Loki data source and the logs dashboard.
+
+# directories
+logging_stack_data_directory: "{{ docker_home }}/logging"
+
+# network
+logging_stack_loki_port: "3100"
+logging_stack_alloy_port: "12345"
+
+# how long to keep logs
+logging_stack_retention_period: 720h
+
+# docker
+logging_stack_loki_container_name: "logging-loki"
+logging_stack_loki_image_name: "grafana/loki"
+logging_stack_loki_image_version: "3.7.10"
+logging_stack_alloy_container_name: "logging-alloy"
+logging_stack_alloy_image_name: "grafana/alloy"
+logging_stack_alloy_image_version: "v1.21.3"
+
+# specs
+logging_stack_loki_memory: 1g
+logging_stack_alloy_memory: 512m

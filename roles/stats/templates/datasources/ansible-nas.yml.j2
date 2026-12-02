@@ -10,6 +10,16 @@ datasources:
     uid: ansible_nas
     isDefault: true
     version: 4
+{% if logging_stack_enabled | default(false) %}
+
+  - name: Loki
+    type: loki
+    access: proxy
+    orgId: 1
+    url: http://{{ hostvars[inventory_hostname]['ansible_default_ipv4']['address'] }}:{{ logging_stack_loki_port | default('3100') }}
+    uid: ansible_nas_loki
+    version: 1
+{% endif %}
 
 deleteDatasources:
   - name: "InfluxDB"

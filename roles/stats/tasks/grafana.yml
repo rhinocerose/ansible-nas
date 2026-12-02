@@ -17,8 +17,9 @@
 
     - name: Template Grafana data source
       ansible.builtin.template:
-        src: datasources/ansible-nas.yml
+        src: datasources/ansible-nas.yml.j2
         dest: "{{ stats_grafana_config_directory }}/provisioning/datasources/ansible-nas.yml"
+      register: stats_grafana_datasource
 
     - name: Copy Grafana dashboards configuration
       ansible.builtin.copy:
@@ -32,6 +33,21 @@
       loop:
         - ansible-nas-overview.json
         - ansible-nas-health.json
+        - ansible-nas-apps.json
+        - ansible-nas-media.json
+        - ansible-nas-alerts.json
+
+    - name: Copy Grafana logs dashboard
+      ansible.builtin.copy:
+        src: dashboards/ansible-nas-logs.json
+        dest: "{{ stats_grafana_config_directory }}/dashboards/ansible-nas-logs.json"
+      when: logging_stack_enabled | default(false)
+
+    - name: Remove Grafana logs dashboard when the logging stack is off
+      ansible.builtin.file:
+        path: "{{ stats_grafana_config_directory }}/dashboards/ansible-nas-logs.json"
+        state: absent
+      when: not (logging_stack_enabled | default(false))
 
     - name: Grafana Docker Container
       community.docker.docker_container:
@@ -49,6 +65,7 @@
           GF_UNIFIED_ALERTING_ENABLED: "true"
         restart_policy: unless-stopped
         memory: 1g
+        restart: "{{ stats_grafana_datasource is changed }}"
         labels:
           traefik.enable: "{{ stats_grafana_available_externally | string }}"
           traefik.http.routers.grafana.rule: "Host(`grafana.{{ ansible_nas_domain }}`) "

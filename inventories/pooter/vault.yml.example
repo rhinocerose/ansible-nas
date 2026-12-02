@@ -32,6 +32,15 @@ vault_paperless_ng_postgres_password: "CHANGE_ME"
 # Cloudflare API token - needs Zone:Read and DNS:Edit permissions
 vault_cloudflare_token: "CHANGE_ME"
 
+# Media app API keys for the Exportarr metrics (optional). Uncomment and fill in the apps you want;
+# a commented-out key just leaves that exporter off.
+# Sonarr/Radarr/Lidarr/Prowlarr: Settings > General > API Key. SABnzbd: Config > General > API Key.
+# vault_sonarr_api_key: "CHANGE_ME"
+# vault_radarr_api_key: "CHANGE_ME"
+# vault_lidarr_api_key: "CHANGE_ME"
+# vault_prowlarr_api_key: "CHANGE_ME"
+# vault_sabnzbd_api_key: "CHANGE_ME"
+
 ###
 ### Only needed once you enable these apps
 ###
@@ -49,3 +58,12 @@ vault_gitea_db_root_password: "CHANGE_ME"
 # Miniflux
 vault_miniflux_db_password: "CHANGE_ME"
 vault_miniflux_admin_password: "CHANGE_ME"
+
+# NetBird control plane (netbird_enabled). Generate each with:  openssl rand -base64 32
+# The two encryption keys must never change once NetBird has started with them.
+vault_netbird_relay_auth_secret: "CHANGE_ME"
+vault_netbird_datastore_encryption_key: "CHANGE_ME"
+vault_netbird_session_cookie_encryption_key: "CHANGE_ME"
+
+# NetBird client on the NAS (netbird_client_enabled). Dashboard > Setup Keys; use a one-off key.
+vault_netbird_client_setup_key: "CHANGE_ME"

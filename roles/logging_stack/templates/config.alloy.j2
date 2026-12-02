@@ -1,0 +1,55 @@
+// Alloy config for Ansible-NAS: ships Docker container logs and the systemd journal to Loki.
+// Managed by Ansible: edit roles/logging_stack/templates/config.alloy.j2.
+
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "containers" {
+  targets = []
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_log_stream"]
+    target_label  = "stream"
+  }
+}
+
+loki.source.docker "containers" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.containers.targets
+  relabel_rules = discovery.relabel.containers.rules
+  labels        = { job = "docker", host = "{{ ansible_nas_hostname }}" }
+  forward_to    = [loki.write.local.receiver]
+}
+
+discovery.relabel "journal" {
+  targets = []
+
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    target_label  = "unit"
+  }
+
+  rule {
+    source_labels = ["__journal_priority_keyword"]
+    target_label  = "level"
+  }
+}
+
+loki.source.journal "system" {
+  relabel_rules = discovery.relabel.journal.rules
+  labels        = { job = "systemd-journal", host = "{{ ansible_nas_hostname }}" }
+  forward_to    = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://{{ hostvars[inventory_hostname]['ansible_default_ipv4']['address'] }}:{{ logging_stack_loki_port }}/loki/api/v1/push"
+  }
+}

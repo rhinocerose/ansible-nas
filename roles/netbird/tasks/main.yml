@@ -24,7 +24,7 @@
     - name: NetBird Server Docker Container
       community.docker.docker_container:
         name: "{{ netbird_server_container_name }}"
-        image: "{{ netbird_server_image_name }}:{{ netbird_server_image_version }}"
+        image: "{{ netbird_server_image_name }}{{ '@' if netbird_server_image_version is match('sha256:') else ':' }}{{ netbird_server_image_version }}"
         pull: true
         networks:
           - name: "{{ netbird_network_name }}"
@@ -63,7 +63,7 @@
     - name: NetBird Dashboard Docker Container
       community.docker.docker_container:
         name: "{{ netbird_dashboard_container_name }}"
-        image: "{{ netbird_dashboard_image_name }}:{{ netbird_dashboard_image_version }}"
+        image: "{{ netbird_dashboard_image_name }}{{ '@' if netbird_dashboard_image_version is match('sha256:') else ':' }}{{ netbird_dashboard_image_version }}"
         pull: true
         networks:
           - name: "{{ netbird_network_name }}"
@@ -95,6 +95,44 @@
           traefik.http.services.netbird-dashboard.loadbalancer.server.port: "80"
       when: not (ansible_check_mode and netbird_network_result is changed) # network only exists after a real run
   when: netbird_enabled is true
+
+- name: Start NetBird client
+  block:
+    - name: Create NetBird client directory
+      ansible.builtin.file:
+        path: "{{ netbird_client_data_directory }}"
+        state: directory
+        mode: "0700"
+
+    # Host networking so the wt0 interface lives on the host: peers reach every NAS service on its
+    # normal port, filtered by the access policies set in the NetBird dashboard.
+    - name: NetBird Client Docker Container
+      community.docker.docker_container:
+        name: "{{ netbird_client_container_name }}"
+        image: "{{ netbird_client_image_name }}{{ '@' if netbird_client_image_version is match('sha256:') else ':' }}{{ netbird_client_image_version }}"
+        pull: true
+        network_mode: host
+        capabilities:
+          - NET_ADMIN
+          - SYS_ADMIN
+          - SYS_RESOURCE
+        devices:
+          - /dev/net/tun:/dev/net/tun
+        volumes:
+          - "{{ netbird_client_data_directory }}:/var/lib/netbird:rw"
+        env:
+          NB_MANAGEMENT_URL: "{{ netbird_client_management_url }}"
+          NB_SETUP_KEY: "{{ netbird_client_setup_key }}"
+          NB_HOSTNAME: "{{ netbird_client_peer_name }}"
+        restart_policy: unless-stopped
+        memory: "{{ netbird_client_memory }}"
+  when: netbird_client_enabled is true
+
+- name: Stop NetBird client
+  community.docker.docker_container:
+    name: "{{ netbird_client_container_name }}"
+    state: absent
+  when: netbird_client_enabled is false
 
 - name: Stop NetBird
   block:

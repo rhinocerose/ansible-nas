@@ -233,6 +233,12 @@ glances_enabled: true
 traefik_enabled: true
 cloudflare_ddns_enabled: true
 watchtower_enabled: true
+# NetBird: netbird_enabled runs the control plane here; netbird_client_enabled makes the NAS a peer.
+# If the control plane lives on a VPS (or NetBird Cloud), enable only the client and set
+# netbird_client_management_url to it.
+# netbird_enabled: true
+# netbird_client_enabled: true
+# netbird_client_management_url: "https://netbird.example.com"
 
 ## Food
 mealie_enabled: true
@@ -279,6 +285,15 @@ cloudflare_ddns_token: "{{ vault_cloudflare_token }}"
 traefik_environment_variables:
   CF_DNS_API_TOKEN: "{{ vault_cloudflare_token }}"
 
+# Media app metrics (Exportarr, stats role). Each exporter starts once its key is in the vault;
+# until then the default('') keeps it switched off instead of failing the run.
+stats_exportarr_api_keys:
+  sonarr: "{{ vault_sonarr_api_key | default('') }}"
+  radarr: "{{ vault_radarr_api_key | default('') }}"
+  lidarr: "{{ vault_lidarr_api_key | default('') }}"
+  prowlarr: "{{ vault_prowlarr_api_key | default('') }}"
+  sabnzbd: "{{ vault_sabnzbd_api_key | default('') }}"
+
 # Apps not currently enabled. These are only read when the app is enabled, so the matching
 # vault_ keys can wait until then - the run will stop with "vault_... is undefined" until added.
 
@@ -294,3 +309,9 @@ gitea_db_root_password: "{{ vault_gitea_db_root_password }}"
 # Miniflux
 miniflux_db_password: "{{ vault_miniflux_db_password }}"
 miniflux_admin_password: "{{ vault_miniflux_admin_password }}"
+
+# NetBird
+netbird_relay_auth_secret: "{{ vault_netbird_relay_auth_secret }}"
+netbird_datastore_encryption_key: "{{ vault_netbird_datastore_encryption_key }}"
+netbird_session_cookie_encryption_key: "{{ vault_netbird_session_cookie_encryption_key }}"
+netbird_client_setup_key: "{{ vault_netbird_client_setup_key }}"

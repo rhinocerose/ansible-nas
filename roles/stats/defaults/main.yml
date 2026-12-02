@@ -58,3 +58,26 @@ stats_collection_interval: 15s
 
 # uncomment to scrape metrics from HomeAssistant. You'll need to create a long lived access token.
 # stats_hass_long_lived_access_token: addfasdfasdf
+
+# Media app metrics (Exportarr). An exporter container runs for each app below that is enabled
+# (<app>_enabled) and has an API key in stats_exportarr_api_keys; the others are removed.
+stats_exportarr_image_name: "ghcr.io/onedr0p/exportarr"
+stats_exportarr_image_version: "v2.3.0"
+stats_exportarr_memory: 128m
+stats_exportarr_scrape_interval: 1m
+stats_exportarr_apps:
+  - { name: sonarr, port: "9707", app_port: "{{ sonarr_port | default('8989') }}" }
+  - { name: radarr, port: "9708", app_port: "{{ radarr_port | default('7878') }}" }
+  - { name: lidarr, port: "9709", app_port: "{{ lidarr_port | default('8686') }}" }
+  - { name: prowlarr, port: "9710", app_port: "{{ prowlarr_port | default('9696') }}" }
+  - { name: sabnzbd, port: "9711", app_port: "{{ sabnzbd_port | default('18080') }}" }
+# API keys: Settings > General in sonarr/radarr/lidarr/prowlarr, Config > General in SABnzbd.
+# Keep them in your vault, e.g.  sonarr: "{{ vault_sonarr_api_key }}"
+stats_exportarr_api_keys: {}
+
+# Alerting: Prometheus evaluates these rules; firing alerts show in Grafana (Ansible-NAS Alerts).
+stats_alert_filesystem_used_percent: 90
+stats_alert_disk_temperature_celsius: 55
+stats_alert_system_temperature_celsius: 85
+stats_alert_memory_available_percent: 10
+stats_alert_certificate_days: 14

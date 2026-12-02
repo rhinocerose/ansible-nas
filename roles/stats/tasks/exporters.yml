@@ -22,6 +22,37 @@
         restart_policy: unless-stopped
         memory: "{{ stats_speedtest_exporter_memory }}"
       when: stats_internet_speed_test_enabled
+
+    - name: Exportarr Docker Containers
+      community.docker.docker_container:
+        name: "stats-exportarr-{{ item.name }}"
+        image: "{{ stats_exportarr_image_name }}:{{ stats_exportarr_image_version }}"
+        pull: true
+        command: ["{{ item.name }}"]
+        env:
+          URL: "http://{{ hostvars[inventory_hostname]['ansible_default_ipv4']['address'] }}:{{ item.app_port }}"
+          APIKEY: "{{ stats_exportarr_api_keys[item.name] }}"
+          PORT: "{{ item.port }}"
+        ports:
+          - "{{ item.port }}:{{ item.port }}"
+        restart_policy: unless-stopped
+        memory: "{{ stats_exportarr_memory }}"
+      loop: "{{ stats_exportarr_apps }}"
+      loop_control:
+        label: "{{ item.name }}"
+      when:
+        - lookup('vars', item.name ~ '_enabled', default=false) | bool
+        - stats_exportarr_api_keys[item.name] | default('') | length > 0
+
+    - name: Remove unused Exportarr Docker Containers
+      community.docker.docker_container:
+        name: "stats-exportarr-{{ item.name }}"
+        state: absent
+      loop: "{{ stats_exportarr_apps }}"
+      loop_control:
+        label: "{{ item.name }}"
+      when: not (lookup('vars', item.name ~ '_enabled', default=false) | bool)
+            or stats_exportarr_api_keys[item.name] | default('') | length == 0
   when: stats_enabled is true
 
 - name: Stop Exporters
@@ -34,4 +65,12 @@
       community.docker.docker_container:
         name: "{{ stats_speedtest_container_name }}"
         state: absent
+
+    - name: Stop Exportarr
+      community.docker.docker_container:
+        name: "stats-exportarr-{{ item.name }}"
+        state: absent
+      loop: "{{ stats_exportarr_apps }}"
+      loop_control:
+        label: "{{ item.name }}"
   when: stats_enabled is false

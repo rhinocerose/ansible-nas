@@ -1,10 +1,16 @@
 ---
+# Two independent parts:
+#   netbird_enabled         - the NetBird control plane (management/signal/relay/STUN server + dashboard)
+#   netbird_client_enabled  - a NetBird peer on this NAS, so other peers can reach it over the mesh
+# The client works with any control plane: this one, one on a VPS, or NetBird Cloud.
 netbird_enabled: false
 netbird_available_externally: false
+netbird_client_enabled: false
 
 # directories
 netbird_config_directory: "{{ docker_home }}/netbird"
 netbird_data_directory: "{{ netbird_config_directory }}/data"
+netbird_client_data_directory: "{{ netbird_config_directory }}/client"
 
 # network
 netbird_hostname: "netbird"
@@ -18,20 +24,38 @@ netbird_port_stun: "3478"
 netbird_public_url: "{{ netbird_available_externally | bool | ternary('https://' + netbird_hostname + '.' + ansible_nas_domain, 'http://' + ansible_nas_hostname + ':' + netbird_port_server) }}"
 netbird_dashboard_url: "{{ netbird_available_externally | bool | ternary('https://' + netbird_hostname + '.' + ansible_nas_domain, 'http://' + ansible_nas_hostname + ':' + netbird_port) }}"
 
-# secrets - change these before exposing NetBird to the internet
-# DataStoreEncryptionKey must be a base64 encoded 32 byte key (openssl rand -base64 32)
+# secrets - these shipped values are public placeholders; the preflight check refuses to deploy the
+# server while they are unchanged. Generate each with:  openssl rand -base64 32
+# The two encryption keys must stay the same once the data directory has been initialised.
 netbird_relay_auth_secret: "66dc5d92476de120f7dbf13d37b6a7c5"
 netbird_datastore_encryption_key: "LPtecJs3b+OSbwtelSbXmNRqraP2cbYYroNHtK6FH3Y="
 netbird_session_cookie_encryption_key: "dAZVqpbLbGJBleRE30R9qWgyxRmdO12g3qcKstyTHcE="
 
+# client
+# Management URL the NAS peer enrols with. Defaults to the control plane above; point it at your VPS
+# (https://netbird.example.com) or NetBird Cloud (https://api.netbird.io) if that is where it runs.
+netbird_client_management_url: "{{ netbird_public_url }}"
+netbird_client_peer_name: "{{ ansible_nas_hostname }}"
+# Setup key from the dashboard (Setup Keys). Only used for the first enrolment; after that the peer
+# identity lives in netbird_client_data_directory. Use a one-off key with a short expiry.
+netbird_client_setup_key: ""
+
 # docker
+# Image versions are digest pins (the tag in the comment). Set to a tag such as "latest" to follow upstream.
 netbird_dashboard_container_name: "netbird-dashboard"
 netbird_dashboard_image_name: "netbirdio/dashboard"
-netbird_dashboard_image_version: "latest"
+# v2.100.0
+netbird_dashboard_image_version: "sha256:0b06599c1ce9b91448faf3fae682fe66603c67034b2bd093dc66165283d031cd"
 netbird_server_container_name: "netbird-server"
 netbird_server_image_name: "netbirdio/netbird-server"
-netbird_server_image_version: "latest"
+# 0.84.0
+netbird_server_image_version: "sha256:e439e43e8db328656baeafe124939cfdac3a71cc38fcad9b44deefe0e84a5ede"
+netbird_client_container_name: "netbird-client"
+netbird_client_image_name: "netbirdio/netbird"
+# 0.84.0 - keep the client on the same version as the server
+netbird_client_image_version: "sha256:0095ff483b5a06b0f4e9528032e4dd28a9ec126dc2e246c2336d3a7a4d54fcbe"
 
 # specs
 netbird_dashboard_memory: "1g"
 netbird_server_memory: "1g"
+netbird_client_memory: "256m"

@@ -1,0 +1,82 @@
+---
+- name: Start Logging Stack
+  block:
+    - name: Create Loki directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "10001"
+        group: "10001"
+      loop:
+        - "{{ logging_stack_data_directory }}/loki"
+        - "{{ logging_stack_data_directory }}/loki/data"
+
+    - name: Create Alloy directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+      loop:
+        - "{{ logging_stack_data_directory }}/alloy"
+        - "{{ logging_stack_data_directory }}/alloy/data"
+
+    - name: Template Loki config
+      ansible.builtin.template:
+        src: loki.yml.j2
+        dest: "{{ logging_stack_data_directory }}/loki/loki.yml"
+        mode: "0644"
+      register: logging_stack_loki_config
+
+    - name: Template Alloy config
+      ansible.builtin.template:
+        src: config.alloy.j2
+        dest: "{{ logging_stack_data_directory }}/alloy/config.alloy"
+        mode: "0644"
+      register: logging_stack_alloy_config
+
+    - name: Loki Docker Container
+      community.docker.docker_container:
+        name: "{{ logging_stack_loki_container_name }}"
+        image: "{{ logging_stack_loki_image_name }}:{{ logging_stack_loki_image_version }}"
+        pull: true
+        command: "-config.file=/etc/loki/loki.yml"
+        volumes:
+          - "{{ logging_stack_data_directory }}/loki/loki.yml:/etc/loki/loki.yml:ro"
+          - "{{ logging_stack_data_directory }}/loki/data:/loki:rw"
+        ports:
+          - "{{ logging_stack_loki_port }}:3100"
+        restart_policy: unless-stopped
+        memory: "{{ logging_stack_loki_memory }}"
+        restart: "{{ logging_stack_loki_config is changed }}"
+
+    - name: Alloy Docker Container
+      community.docker.docker_container:
+        name: "{{ logging_stack_alloy_container_name }}"
+        image: "{{ logging_stack_alloy_image_name }}:{{ logging_stack_alloy_image_version }}"
+        pull: true
+        command: >-
+          run --server.http.listen-addr=0.0.0.0:12345 --storage.path=/var/lib/alloy/data
+          /etc/alloy/config.alloy
+        volumes:
+          - "{{ logging_stack_data_directory }}/alloy/config.alloy:/etc/alloy/config.alloy:ro"
+          - "{{ logging_stack_data_directory }}/alloy/data:/var/lib/alloy/data:rw"
+          - "/var/run/docker.sock:/var/run/docker.sock:ro"
+          - "/var/log/journal:/var/log/journal:ro"
+          - "/run/log/journal:/run/log/journal:ro"
+          - "/etc/machine-id:/etc/machine-id:ro"
+        ports:
+          - "{{ logging_stack_alloy_port }}:12345"
+        restart_policy: unless-stopped
+        memory: "{{ logging_stack_alloy_memory }}"
+        restart: "{{ logging_stack_alloy_config is changed }}"
+  when: logging_stack_enabled is true
+
+- name: Stop Logging Stack
+  block:
+    - name: Stop Logging Stack
+      community.docker.docker_container:
+        name: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ logging_stack_alloy_container_name }}"
+        - "{{ logging_stack_loki_container_name }}"
+  when: logging_stack_enabled is false
