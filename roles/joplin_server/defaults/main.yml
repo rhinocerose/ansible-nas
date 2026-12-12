@@ -1,0 +1,31 @@
+---
+joplin_server_enabled: false
+joplin_server_available_externally: false
+
+# directories
+joplin_server_data_directory: "{{ docker_home }}/joplin_server"
+
+# network
+joplin_server_port: "22300"
+joplin_server_hostname: "joplin"
+joplin_server_network_name: "joplin_server"
+# The URL Joplin clients sync against. Must match how you reach the server, or logins and sync fail.
+joplin_server_base_url: "{{ 'https://' + joplin_server_hostname + '.' + ansible_nas_domain if joplin_server_available_externally else 'http://' + ansible_default_ipv4.address + ':' + joplin_server_port }}"
+
+# docker
+joplin_server_container_name: "joplin_server"
+joplin_server_image_name: "joplin/server"
+joplin_server_image_version: "latest"
+joplin_server_db_container_name: "joplin_server_db"
+joplin_server_db_image_name: "postgres"
+joplin_server_db_image_version: "16"
+
+# database
+joplin_server_db_name: joplin
+joplin_server_db_user: joplin
+# Override this, ideally from Ansible Vault. Postgres only reads it when the database is first created.
+joplin_server_db_password: "joplin-pass"
+
+# specs
+joplin_server_memory: 1g
+joplin_server_db_memory: 512m

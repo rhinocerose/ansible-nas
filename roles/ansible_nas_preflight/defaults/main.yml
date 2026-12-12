@@ -38,6 +38,8 @@ ansible_nas_preflight_secrets:
   - { enabled_var: bookstack_enabled, secret_var: bookstack_db_root_password, placeholder: "bookstack-root-pass" }
   - { enabled_var: partdb_enabled, secret_var: partdb_db_password, placeholder: "partdb-pass" }
   - { enabled_var: partdb_enabled, secret_var: partdb_db_root_password, placeholder: "partdb-root-pass" }
+  - { enabled_var: joplin_server_enabled, secret_var: joplin_server_db_password, placeholder: "joplin-pass" }
+  - { enabled_var: archivebox_enabled, secret_var: archivebox_admin_password, placeholder: "archivebox-pass" }
   - { enabled_var: nextcloud_enabled, secret_var: nextcloud_sql_password, placeholder: "nextcloud-pass" }
   - { enabled_var: nextcloud_enabled, secret_var: nextcloud_sql_root_password, placeholder: "nextcloud-secret" }
   - { enabled_var: paperless_ng_enabled, secret_var: paperless_ng_postgres_password, placeholder: "paperless" }

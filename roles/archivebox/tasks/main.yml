@@ -1,0 +1,51 @@
+---
+- name: Start ArchiveBox
+  block:
+    - name: Create ArchiveBox Directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ archivebox_user_id }}"
+        group: "{{ archivebox_group_id }}"
+        mode: "0755"
+      with_items:
+        - "{{ archivebox_data_directory }}/data"
+
+    - name: Create ArchiveBox Docker Container
+      community.docker.docker_container:
+        name: "{{ archivebox_container_name }}"
+        image: "{{ archivebox_image_name }}:{{ archivebox_image_version }}"
+        pull: true
+        volumes:
+          - "{{ archivebox_data_directory }}/data:/data:rw"
+        ports:
+          - "{{ archivebox_port }}:8000"
+        env:
+          PUID: "{{ archivebox_user_id }}"
+          PGID: "{{ archivebox_group_id }}"
+          TZ: "{{ ansible_nas_timezone }}"
+          ADMIN_USERNAME: "{{ archivebox_admin_username }}"
+          ADMIN_PASSWORD: "{{ archivebox_admin_password }}"
+          ALLOWED_HOSTS: "*"
+          CSRF_TRUSTED_ORIGINS: "{{ archivebox_url }}"
+          PUBLIC_INDEX: "{{ archivebox_public_index | string | lower }}"
+          PUBLIC_SNAPSHOTS: "{{ archivebox_public_snapshots | string | lower }}"
+          PUBLIC_ADD_VIEW: "{{ archivebox_public_add_view | string | lower }}"
+        restart_policy: unless-stopped
+        memory: "{{ archivebox_memory }}"
+        labels:
+          traefik.enable: "{{ archivebox_available_externally | string }}"
+          traefik.http.routers.archivebox.rule: "Host(`{{ archivebox_hostname }}.{{ ansible_nas_domain }}`)"
+          traefik.http.routers.archivebox.tls.certresolver: "letsencrypt"
+          traefik.http.routers.archivebox.tls.domains[0].main: "{{ ansible_nas_domain }}"
+          traefik.http.routers.archivebox.tls.domains[0].sans: "*.{{ ansible_nas_domain }}"
+          traefik.http.services.archivebox.loadbalancer.server.port: "8000"
+  when: archivebox_enabled is true
+
+- name: Stop ArchiveBox
+  block:
+    - name: Stop ArchiveBox
+      community.docker.docker_container:
+        name: "{{ archivebox_container_name }}"
+        state: absent
+  when: archivebox_enabled is false

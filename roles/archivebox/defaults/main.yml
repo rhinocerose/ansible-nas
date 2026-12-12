@@ -1,0 +1,30 @@
+---
+archivebox_enabled: false
+archivebox_available_externally: false
+
+# directories
+archivebox_data_directory: "{{ docker_home }}/archivebox"
+
+# network
+archivebox_port: "8001"
+archivebox_hostname: "archivebox"
+archivebox_url: "{{ 'https://' + archivebox_hostname + '.' + ansible_nas_domain if archivebox_available_externally else 'http://' + ansible_default_ipv4.address + ':' + archivebox_port }}"
+
+# admin user, created on first start only. Change the password afterwards in the web UI.
+archivebox_admin_username: admin
+archivebox_admin_password: "archivebox-pass"
+
+# Allow anonymous visitors to browse the index, view snapshots, or submit URLs
+archivebox_public_index: false
+archivebox_public_snapshots: false
+archivebox_public_add_view: false
+
+# docker
+archivebox_container_name: "archivebox"
+archivebox_image_name: "archivebox/archivebox"
+archivebox_image_version: "latest"
+archivebox_user_id: "1000"
+archivebox_group_id: "1000"
+
+# specs (archiving runs headless Chromium, so give it some room)
+archivebox_memory: 2g

@@ -16,6 +16,7 @@ If you have a spare domain name you can configure applications to be accessible 
 ## Available Applications
 
 * [Airsonic](https://airsonic.github.io/) - catalog and stream music
+* [ArchiveBox](https://archivebox.io/) - Self-hosted web archiving: save pages, media and PDFs of the sites you bookmark
 * [Bazarr](https://github.com/morpheus65535/bazarr) - companion to Radarr and Sonarr for downloading subtitles
 * [Bitwarden](https://github.com/dani-garcia/vaultwarden) - Password Manger (Technically Vaultwarden, a lightweight implementation in Rust)
 * [Booksonic](https://booksonic.org/) - The selfhosted audiobook server
@@ -50,6 +51,7 @@ If you have a spare domain name you can configure applications to be accessible 
 * [Immich](https://immich.app/) - Self-hosted photo and video backup solution
 * [Jackett](https://github.com/Jackett/Jackett) - API Support for your favorite torrent trackers
 * [Jellyfin](https://jellyfin.github.io) - The Free Software Media System
+* [Joplin Server](https://joplinapp.org/) - Sync server for the Joplin note-taking app
 * [Joomla](https://www.joomla.org/) - Open source content management system
 * [Komga](https://komga.org/) - a media server for your comics, mangas, BDs and magazines
 * [Krusader](https://krusader.org/) - Twin panel file management for your desktop

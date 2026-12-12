@@ -1,0 +1,75 @@
+---
+- name: Start Joplin Server
+  block:
+    - name: Create Joplin Server Directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      with_items:
+        - "{{ joplin_server_data_directory }}/postgres"
+
+    - name: Create Joplin Server network
+      community.docker.docker_network:
+        name: "{{ joplin_server_network_name }}"
+      register: joplin_server_network_result
+
+    - name: Create Postgres for Joplin Server
+      community.docker.docker_container:
+        name: "{{ joplin_server_db_container_name }}"
+        image: "{{ joplin_server_db_image_name }}:{{ joplin_server_db_image_version }}"
+        pull: true
+        networks:
+          - name: "{{ joplin_server_network_name }}"
+        network_mode: "{{ joplin_server_network_name }}"
+        volumes:
+          - "{{ joplin_server_data_directory }}/postgres:/var/lib/postgresql/data:rw"
+        env:
+          POSTGRES_DB: "{{ joplin_server_db_name }}"
+          POSTGRES_USER: "{{ joplin_server_db_user }}"
+          POSTGRES_PASSWORD: "{{ joplin_server_db_password }}"
+        restart_policy: unless-stopped
+        memory: "{{ joplin_server_db_memory }}"
+      when: not (ansible_check_mode and joplin_server_network_result is changed) # network only exists after a real run
+
+    - name: Create Joplin Server Docker Container
+      community.docker.docker_container:
+        name: "{{ joplin_server_container_name }}"
+        image: "{{ joplin_server_image_name }}:{{ joplin_server_image_version }}"
+        pull: true
+        networks:
+          - name: "{{ joplin_server_network_name }}"
+        network_mode: "{{ joplin_server_network_name }}"
+        ports:
+          - "{{ joplin_server_port }}:22300"
+        env:
+          APP_PORT: "22300"
+          APP_BASE_URL: "{{ joplin_server_base_url }}"
+          DB_CLIENT: "pg"
+          POSTGRES_HOST: "{{ joplin_server_db_container_name }}"
+          POSTGRES_PORT: "5432"
+          POSTGRES_DATABASE: "{{ joplin_server_db_name }}"
+          POSTGRES_USER: "{{ joplin_server_db_user }}"
+          POSTGRES_PASSWORD: "{{ joplin_server_db_password }}"
+        restart_policy: unless-stopped
+        memory: "{{ joplin_server_memory }}"
+        labels:
+          traefik.enable: "{{ joplin_server_available_externally | string }}"
+          traefik.http.routers.joplin_server.rule: "Host(`{{ joplin_server_hostname }}.{{ ansible_nas_domain }}`)"
+          traefik.http.routers.joplin_server.tls.certresolver: "letsencrypt"
+          traefik.http.routers.joplin_server.tls.domains[0].main: "{{ ansible_nas_domain }}"
+          traefik.http.routers.joplin_server.tls.domains[0].sans: "*.{{ ansible_nas_domain }}"
+          traefik.http.services.joplin_server.loadbalancer.server.port: "22300"
+      when: not (ansible_check_mode and joplin_server_network_result is changed) # network only exists after a real run
+  when: joplin_server_enabled is true
+
+- name: Stop Joplin Server
+  block:
+    - name: Stop Joplin Server
+      community.docker.docker_container:
+        name: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ joplin_server_container_name }}"
+        - "{{ joplin_server_db_container_name }}"
+  when: joplin_server_enabled is false

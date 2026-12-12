@@ -22,6 +22,12 @@ vault_bookstack_db_root_password: "CHANGE_ME"
 vault_partdb_db_password: "CHANGE_ME"
 vault_partdb_db_root_password: "CHANGE_ME"
 
+# Joplin Server
+vault_joplin_server_db_password: "CHANGE_ME"
+
+# ArchiveBox (admin user is only created on first start)
+vault_archivebox_admin_password: "CHANGE_ME"
+
 # Nextcloud (previous defaults: nextcloud-pass / nextcloud-secret)
 vault_nextcloud_sql_password: "CHANGE_ME"
 vault_nextcloud_sql_root_password: "CHANGE_ME"

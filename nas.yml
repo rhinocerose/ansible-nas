@@ -58,6 +58,10 @@
       tags:
         - airsonic
 
+    - role: archivebox
+      tags:
+        - archivebox
+
     - role: bazarr
       tags:
         - bazarr
@@ -205,6 +209,10 @@
     - role: jellyseerr
       tags:
         - jellyseerr
+
+    - role: joplin_server
+      tags:
+        - joplin_server
 
     - role: joomla
       tags:

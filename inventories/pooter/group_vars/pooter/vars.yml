@@ -253,6 +253,8 @@ nextcloud_enabled: true
 
 bookstack_enabled: true
 partdb_enabled: true
+# joplin_server_enabled: true   # add vault_joplin_server_db_password to vault.yml first
+# archivebox_enabled: true      # add vault_archivebox_admin_password to vault.yml first
 
 ###
 ### Secrets
@@ -270,6 +272,12 @@ bookstack_db_root_password: "{{ vault_bookstack_db_root_password }}"
 # Part-DB
 partdb_db_password: "{{ vault_partdb_db_password }}"
 partdb_db_root_password: "{{ vault_partdb_db_root_password }}"
+
+# Joplin Server
+joplin_server_db_password: "{{ vault_joplin_server_db_password }}"
+
+# ArchiveBox
+archivebox_admin_password: "{{ vault_archivebox_admin_password }}"
 
 # Nextcloud
 nextcloud_sql_password: "{{ vault_nextcloud_sql_password }}"
